@@ -1,18 +1,17 @@
 package iteration2;
 
-import io.restassured.response.ValidatableResponse;
-import io.restassured.specification.ResponseSpecification;
+
 import models.DepositRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.CustomerAccountsRequester;
-import requests.DepositRequester;
-import specs.RequestSpecs;
+import requests.skelethon.ApiRequester;
+import requests.skelethon.Endpoint;
 import specs.ResponseSpecs;
 import testdata.TestData;
 
 
+import java.math.BigDecimal;
 import java.util.stream.Stream;
 
 
@@ -20,7 +19,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.within;
 
 
-public class DepositTests {
+public class DepositTests extends BaseTest {
 
     public static Stream<Arguments> validDepositCases() {
         return Stream.of(
@@ -33,55 +32,44 @@ public class DepositTests {
 
     public static Stream<Arguments> invalidDepositCases() {
         return Stream.of(
-                Arguments.of("нулевой депозит", 0.0),
+                Arguments.of("нулевой депозит", BigDecimal.ZERO),
                 Arguments.of("ниже минимального", TestData.AMOUNT_BELOW_MINIMUM),
                 Arguments.of("выше максимального", TestData.DEPOSIT_ABOVE_MAXIMUM),
-                Arguments.of("отрицательный депозит", -1.0)
+                Arguments.of("отрицательный депозит", BigDecimal.valueOf(-1))
         );
     }
 
-    @ParameterizedTest(name = "Успешное пополнение: {0}")
+    @ParameterizedTest(name = "Депозит проходит: {0}")
     @MethodSource("validDepositCases")
-    public void userCanDepositValidAmount(String caseName, double amount) {
-        double balanceBefore = getBalance(TestData.FIRST_ACCOUNT_ID);
+    void userCanDepositValidAmount(String caseName, BigDecimal amount) {
+        long accountId = accountSteps.createAccount(userSpec);
 
-        sendDeposit(amount, ResponseSpecs.returnsOk());
+        DepositRequest request = DepositRequest.builder()
+                .id(accountId)
+                .balance(amount.doubleValue())
+                .build();
 
-        double balanceAfter = getBalance(TestData.FIRST_ACCOUNT_ID);
+        new ApiRequester(userSpec, ResponseSpecs.returnsOk())
+                .post(Endpoint.DEPOSIT, request);
 
-        assertThat(balanceAfter - balanceBefore)
-                .isCloseTo(amount, within(0.001));
+        assertThat(accountSteps.getBalance(userSpec, accountId))
+                .isCloseTo(amount.doubleValue(), within(0.001));
     }
 
-    @ParameterizedTest(name = "Отклонение пополнения: {0}")
+    @ParameterizedTest(name = "Депозит отклоняется: {0}")
     @MethodSource("invalidDepositCases")
-    public void userCannotDepositInvalidAmount(String caseName, double amount) {
-        double balanceBefore = getBalance(TestData.FIRST_ACCOUNT_ID);
+    void userCannotDepositInvalidAmount(String caseName, BigDecimal amount) {
+        long accountId = accountSteps.createAccount(userSpec);
 
-        sendDeposit(amount, ResponseSpecs.returnsBadRequest());
+        DepositRequest request = DepositRequest.builder()
+                .id(accountId)
+                .balance(amount.doubleValue())
+                .build();
 
-        double balanceAfter = getBalance(TestData.FIRST_ACCOUNT_ID);
+        new ApiRequester(userSpec, ResponseSpecs.returnsBadRequest())
+                .post(Endpoint.DEPOSIT, request);
 
-        assertThat(balanceAfter)
-                .isCloseTo(balanceBefore, within(0.001));
-    }
-
-    private void sendDeposit(double amount, ResponseSpecification responseSpecification) {
-        new DepositRequester(RequestSpecs.userSpec(),
-                responseSpecification)
-                .post(DepositRequest.builder()
-                        .id(TestData.FIRST_ACCOUNT_ID)
-                        .balance(amount)
-                        .build());
-    }
-
-    private double getBalance(long accountId) {
-        ValidatableResponse response = new CustomerAccountsRequester(
-                RequestSpecs.userSpec(), ResponseSpecs.returnsOk())
-                .get();
-
-        return response.extract()
-                .jsonPath()
-                .getDouble("find { it.id == " + accountId + " }.balance");
+        assertThat(accountSteps.getBalance(userSpec, accountId))
+                .isCloseTo(0.0, within(0.001));
     }
 }

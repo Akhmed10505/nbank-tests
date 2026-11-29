@@ -1,21 +1,20 @@
 package iteration2;
 
-import io.restassured.response.ValidatableResponse;
-import io.restassured.specification.ResponseSpecification;
 import models.TransferRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.CustomerAccountsRequester;
-import requests.TransferRequester;
-import specs.RequestSpecs;
+import requests.skelethon.ApiRequester;
+import requests.skelethon.Endpoint;
 import specs.ResponseSpecs;
 import testdata.TestData;
+
+import java.math.BigDecimal;
 import java.util.stream.Stream;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.within;
 
-public class TransferTests {
+public class TransferTests extends BaseTest {
 
     public static Stream<Arguments> validTransferCases() {
         return Stream.of(
@@ -28,76 +27,72 @@ public class TransferTests {
 
     public static Stream<Arguments> invalidTransferCases() {
         return Stream.of(
-                Arguments.of("нулевой перевод", 0.0),
-                Arguments.of("ниже минимального", TestData.AMOUNT_BELOW_MINIMUM),
-                Arguments.of("выше максимального", TestData.TRANSFER_ABOVE_MAXIMUM),
-                Arguments.of("отрицательный перевод", -1.0),
-                Arguments.of("недостаточно средств", 40_000.0)
+                Arguments.of("нулевой перевод", BigDecimal.ZERO, new BigDecimal("10000")),
+                Arguments.of("ниже минимума", TestData.AMOUNT_BELOW_MINIMUM, new BigDecimal("10000")),
+                Arguments.of("выше максимума", TestData.TRANSFER_ABOVE_MAXIMUM, new BigDecimal("10000")),
+                Arguments.of("отрицательный перевод", BigDecimal.valueOf(-1), new BigDecimal("10000")),
+                Arguments.of("недостаточно средств", new BigDecimal("6000"), new BigDecimal("5000"))
         );
     }
 
     @ParameterizedTest(name = "Перевод проходит: {0}")
     @MethodSource("validTransferCases")
-    public void userCanTransferValidAmount(String caseName, double amount) {
-        double senderBalanceBefore = getBalance(TestData.FIRST_ACCOUNT_ID);
-        double receiverBalanceBefore = getBalance(TestData.SECOND_ACCOUNT_ID);
+    void userCanTransferValidAmount(String caseName, BigDecimal amount) {
+        BigDecimal senderStartBalance = new BigDecimal("10000");
 
-        sendTransfer(
-                TestData.FIRST_ACCOUNT_ID,
-                TestData.SECOND_ACCOUNT_ID,
-                amount,
-                ResponseSpecs.returnsOk());
+        long senderId = accountSteps.createFundedAccount(
+                userSpec,
+                senderStartBalance
+        );
+        long receiverId = accountSteps.createAccount(userSpec);
 
-        double senderBalanceAfter = getBalance(TestData.FIRST_ACCOUNT_ID);
-        double receiverBalanceAfter = getBalance(TestData.SECOND_ACCOUNT_ID);
+        sendTransfer(senderId, receiverId, amount, ResponseSpecs.returnsOk());
 
-        assertThat(senderBalanceBefore - senderBalanceAfter)
-                .isCloseTo(amount, within(0.001));
+        assertThat(accountSteps.getBalance(userSpec, senderId))
+                .isCloseTo(
+                        senderStartBalance.subtract(amount).doubleValue(),
+                        within(0.001)
+                );
 
-        assertThat(receiverBalanceAfter - receiverBalanceBefore)
-                .isCloseTo(amount, within(0.001));
+        assertThat(accountSteps.getBalance(userSpec, receiverId))
+                .isCloseTo(amount.doubleValue(), within(0.001));
     }
 
     @ParameterizedTest(name = "Перевод отклоняется: {0}")
     @MethodSource("invalidTransferCases")
-    public void userCannotTransferInvalidAmount(String caseName, double amount) {
-        double senderBalanceBefore = getBalance(TestData.FIRST_ACCOUNT_ID);
-        double receiverBalanceBefore = getBalance(TestData.SECOND_ACCOUNT_ID);
-
-        sendTransfer(
-                TestData.FIRST_ACCOUNT_ID,
-                TestData.SECOND_ACCOUNT_ID,
-                amount,
-                ResponseSpecs.returnsBadRequest()
+    void userCannotTransferInvalidAmount(
+            String caseName,
+            BigDecimal amount,
+            BigDecimal senderStartBalance
+    ) {
+        long senderId = accountSteps.createFundedAccount(
+                userSpec,
+                senderStartBalance
         );
+        long receiverId = accountSteps.createAccount(userSpec);
 
-        double senderBalanceAfter = getBalance(TestData.FIRST_ACCOUNT_ID);
-        double receiverBalanceAfter = getBalance(TestData.SECOND_ACCOUNT_ID);
+        sendTransfer(senderId, receiverId, amount, ResponseSpecs.returnsBadRequest());
 
-        assertThat(senderBalanceAfter)
-                .isCloseTo(senderBalanceBefore, within(0.001));
+        assertThat(accountSteps.getBalance(userSpec, senderId))
+                .isCloseTo(senderStartBalance.doubleValue(), within(0.001));
 
-        assertThat(receiverBalanceAfter)
-                .isCloseTo(receiverBalanceBefore, within(0.001));
+        assertThat(accountSteps.getBalance(userSpec, receiverId))
+                .isCloseTo(0.0, within(0.001));
     }
 
-    private void sendTransfer(long senderId, long receiverId, double amount, ResponseSpecification responseSpecification) {
-        new TransferRequester(RequestSpecs.userSpec(), responseSpecification)
-                .post(TransferRequest.builder()
-                        .senderAccountId(senderId)
-                        .receiverAccountId(receiverId)
-                        .amount(amount)
-                        .build());
-    }
+    private void sendTransfer(
+            long senderId,
+            long receiverId,
+            BigDecimal amount,
+            io.restassured.specification.ResponseSpecification responseSpec
+    ) {
+        TransferRequest request = TransferRequest.builder()
+                .senderAccountId(senderId)
+                .receiverAccountId(receiverId)
+                .amount(amount.doubleValue())
+                .build();
 
-    private double getBalance(long accountId) {
-        ValidatableResponse response = new CustomerAccountsRequester(
-                RequestSpecs.userSpec(),
-                ResponseSpecs.returnsOk())
-                .get();
-
-        return response.extract()
-                .jsonPath()
-                .getDouble("find { it.id == " + accountId + " }.balance");
+        new ApiRequester(userSpec, responseSpec)
+                .post(Endpoint.TRANSFER, request);
     }
 }

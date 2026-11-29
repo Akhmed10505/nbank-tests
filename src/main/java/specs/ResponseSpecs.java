@@ -4,13 +4,19 @@ import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.specification.ResponseSpecification;
 import org.apache.http.HttpStatus;
 
-public class ResponseSpecs {
+public final class ResponseSpecs {
     private ResponseSpecs() {
     }
 
     public static ResponseSpecification returnsOk() {
         return new ResponseSpecBuilder()
                 .expectStatusCode(HttpStatus.SC_OK)
+                .build();
+    }
+
+    public static ResponseSpecification entityWasCreated() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(HttpStatus.SC_CREATED)
                 .build();
     }
 

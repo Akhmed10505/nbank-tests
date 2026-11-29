@@ -3,21 +3,20 @@ package iteration2;
 
 
 import io.restassured.response.ValidatableResponse;
-import io.restassured.specification.ResponseSpecification;
 import models.UpdateCustomerProfileRequest;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.UpdateCustomerProfileRequester;
-import specs.RequestSpecs;
+import requests.skelethon.ApiRequester;
+import requests.skelethon.Endpoint;
 import specs.ResponseSpecs;
 
 
 import java.util.stream.Stream;
 import static org.hamcrest.Matchers.equalTo;
 
-public class UpdateCustomerProfileTests {
+public class UpdateCustomerProfileTests extends BaseTest {
 
     public static Stream<Arguments> validNameCases() {
         return Stream.of(
@@ -37,8 +36,8 @@ public class UpdateCustomerProfileTests {
 
     @ParameterizedTest(name = "Профиль принимает имя: {0}")
     @MethodSource("validNameCases")
-    public void userCanUpdateProfileWithValidName(String caseName, String name) {
-        updateProfile(name, ResponseSpecs.returnsOk());
+    void userCanUpdateProfileWithValidName(String caseName, String name) {
+        updateName(name, ResponseSpecs.returnsOk());
 
         getProfile()
                 .body("name", equalTo(name));
@@ -46,23 +45,36 @@ public class UpdateCustomerProfileTests {
 
     @ParameterizedTest(name = "Профиль отклоняет имя: {0}")
     @MethodSource("invalidNameCases")
-    public void userCannotUpdateProfileWithInvalidName(String caseName, String name) {
-        updateProfile(name, ResponseSpecs.returnsBadRequest());
+    void userCannotUpdateProfileWithInvalidName(String caseName, String name) {
+        String nameBefore = getProfile()
+                .extract()
+                .jsonPath()
+                .getString("name");
+
+        updateName(name, ResponseSpecs.returnsBadRequest());
 
         getProfile()
-                .body("name", equalTo("John Smith"));
+                .body("name", equalTo(nameBefore));
     }
 
-    private void updateProfile(String name, ResponseSpecification responseSpecification) {
-        new UpdateCustomerProfileRequester(RequestSpecs.userSpec(), responseSpecification)
-                .put(UpdateCustomerProfileRequest.builder()
+    private void updateName(
+            String name,
+            io.restassured.specification.ResponseSpecification responseSpec
+    ) {
+        UpdateCustomerProfileRequest request =
+                UpdateCustomerProfileRequest.builder()
                         .name(name)
-                        .build());
+                        .build();
+
+        new ApiRequester(userSpec, responseSpec)
+                .put(Endpoint.CUSTOMER_PROFILE, request);
     }
 
     private ValidatableResponse getProfile() {
-        return new UpdateCustomerProfileRequester(RequestSpecs.userSpec(), ResponseSpecs.returnsOk())
-                .get();
+        return new ApiRequester(
+                userSpec,
+                ResponseSpecs.returnsOk()
+        ).get(Endpoint.CUSTOMER_PROFILE);
     }
 }
 

@@ -1,19 +1,26 @@
 package iteration2;
 
-import org.assertj.core.api.SoftAssertions;
-import org.junit.jupiter.api.AfterEach;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeEach;
+import requests.steps.AccountSteps;
+import requests.steps.AdminSteps;
+import specs.RequestSpecs;
+import testdata.TestUser;
 
 public abstract class BaseTest {
-    protected SoftAssertions softly;
+    protected TestUser testUser;
+    protected RequestSpecification userSpec;
+    protected AccountSteps accountSteps;
 
     @BeforeEach
-    void setUp() {
-        softly = new SoftAssertions();
-    }
+    void createTestUser() {
+        testUser = AdminSteps.createUser();
 
-    @AfterEach
-    void assertSoftly() {
-        softly.assertAll();
+        userSpec = RequestSpecs.authAsUser(
+                testUser.username(),
+                testUser.password()
+        );
+
+        accountSteps = new AccountSteps();
     }
 }
