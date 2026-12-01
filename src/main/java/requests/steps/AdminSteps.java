@@ -1,6 +1,7 @@
 package requests.steps;
 
 import generators.RandomData;
+import generators.RandomModelGenerator;
 import models.CreateUserRequest;
 import models.CreateUserResponse;
 import models.UserRole;
@@ -20,26 +21,22 @@ public final class AdminSteps {
         String username = RandomData.getUsername();
         String password = RandomData.getPassword();
 
-        CreateUserRequest request = CreateUserRequest.builder()
-                .username(username)
-                .password(password)
-                .role(UserRole.USER.name())
-                .build();
-
-        CreateUserResponse response = (CreateUserResponse)
-                new ApiRequester(
-                        RequestSpecs.adminSpec(),
-                        ResponseSpecs.entityWasCreated())
-                        .postAndExtract(Endpoint.CREATE_USER, request);
-
-        ModelAssertions.ModelAssertions.assertThatModels(request, response).match();
-
-        return new TestUser(
-                response.getId(),
-                username,
-                password
+        CreateUserRequest request = RandomModelGenerator.generate(
+                CreateUserRequest.class,
+                generated -> {
+                    generated.setUsername(username);
+                    generated.setPassword(password);
+                    generated.setRole(UserRole.USER.name());
+                }
         );
+
+        CreateUserResponse response = (CreateUserResponse) new ApiRequester(
+                RequestSpecs.adminSpec(),
+                ResponseSpecs.entityWasCreated()
+        ).postAndExtract(Endpoint.CREATE_USER, request);
+
+        ModelAssertions.assertThatModels(request, response).match();
+
+        return new TestUser(response.getId(), username, password);
     }
-
-
 }

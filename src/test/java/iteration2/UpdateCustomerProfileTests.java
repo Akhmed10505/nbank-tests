@@ -2,7 +2,8 @@ package iteration2;
 
 
 
-import io.restassured.response.ValidatableResponse;
+import generators.RandomModelGenerator;
+import models.CustomerProfileResponse;
 import models.UpdateCustomerProfileRequest;
 
 import org.junit.jupiter.params.ParameterizedTest;
@@ -14,7 +15,8 @@ import specs.ResponseSpecs;
 
 
 import java.util.stream.Stream;
-import static org.hamcrest.Matchers.equalTo;
+
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 public class UpdateCustomerProfileTests extends BaseTest {
 
@@ -39,42 +41,35 @@ public class UpdateCustomerProfileTests extends BaseTest {
     void userCanUpdateProfileWithValidName(String caseName, String name) {
         updateName(name, ResponseSpecs.returnsOk());
 
-        getProfile()
-                .body("name", equalTo(name));
+        assertThat(getProfile().getName()).isEqualTo(name);
     }
 
     @ParameterizedTest(name = "Профиль отклоняет имя: {0}")
     @MethodSource("invalidNameCases")
     void userCannotUpdateProfileWithInvalidName(String caseName, String name) {
-        String nameBefore = getProfile()
-                .extract()
-                .jsonPath()
-                .getString("name");
+        String nameBefore = getProfile().getName();
 
         updateName(name, ResponseSpecs.returnsBadRequest());
 
-        getProfile()
-                .body("name", equalTo(nameBefore));
+        assertThat(getProfile().getName()).isEqualTo(nameBefore);
     }
 
-    private void updateName(
-            String name,
-            io.restassured.specification.ResponseSpecification responseSpec
-    ) {
-        UpdateCustomerProfileRequest request =
-                UpdateCustomerProfileRequest.builder()
-                        .name(name)
-                        .build();
+    private void updateName(String name, io.restassured.specification.ResponseSpecification responseSpec) {
+        UpdateCustomerProfileRequest request = RandomModelGenerator.generate(
+                UpdateCustomerProfileRequest.class,
+                generated -> generated.setName(name));
 
         new ApiRequester(userSpec, responseSpec)
                 .put(Endpoint.CUSTOMER_PROFILE, request);
     }
 
-    private ValidatableResponse getProfile() {
+    private CustomerProfileResponse getProfile() {
         return new ApiRequester(
                 userSpec,
                 ResponseSpecs.returnsOk()
-        ).get(Endpoint.CUSTOMER_PROFILE);
+        ).get(Endpoint.CUSTOMER_PROFILE)
+                .extract()
+                .as(CustomerProfileResponse.class);
     }
 }
 

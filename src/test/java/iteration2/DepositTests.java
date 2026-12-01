@@ -1,6 +1,8 @@
 package iteration2;
 
 
+import generators.RandomModelGenerator;
+import io.restassured.specification.ResponseSpecification;
 import models.DepositRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -41,35 +43,35 @@ public class DepositTests extends BaseTest {
 
     @ParameterizedTest(name = "Депозит проходит: {0}")
     @MethodSource("validDepositCases")
-    void userCanDepositValidAmount(String caseName, BigDecimal amount) {
+    public void userCanDepositValidAmount(String caseName, BigDecimal amount) {
         long accountId = accountSteps.createAccount(userSpec);
 
-        DepositRequest request = DepositRequest.builder()
-                .id(accountId)
-                .balance(amount.doubleValue())
-                .build();
-
-        new ApiRequester(userSpec, ResponseSpecs.returnsOk())
-                .post(Endpoint.DEPOSIT, request);
-
+        sendDeposit(accountId, amount, ResponseSpecs.returnsOk());
         assertThat(accountSteps.getBalance(userSpec, accountId))
                 .isCloseTo(amount.doubleValue(), within(0.001));
     }
 
     @ParameterizedTest(name = "Депозит отклоняется: {0}")
     @MethodSource("invalidDepositCases")
-    void userCannotDepositInvalidAmount(String caseName, BigDecimal amount) {
+    public void userCannotDepositInvalidAmount(String caseName, BigDecimal amount) {
         long accountId = accountSteps.createAccount(userSpec);
 
-        DepositRequest request = DepositRequest.builder()
-                .id(accountId)
-                .balance(amount.doubleValue())
-                .build();
-
-        new ApiRequester(userSpec, ResponseSpecs.returnsBadRequest())
-                .post(Endpoint.DEPOSIT, request);
+        sendDeposit(accountId, amount, ResponseSpecs.returnsBadRequest());
 
         assertThat(accountSteps.getBalance(userSpec, accountId))
-                .isCloseTo(0.0, within(0.001));
+                .isCloseTo(TestData.ZERO_BALANCE.doubleValue(), within(0.001));
+    }
+
+    private void sendDeposit(long accountId, BigDecimal amount, ResponseSpecification responseSpec) {
+        DepositRequest request = RandomModelGenerator.generate(
+                DepositRequest.class,
+                generated -> {
+                    generated.setId(accountId);
+                    generated.setBalance(amount.doubleValue());
+                }
+        );
+
+        new ApiRequester(userSpec, responseSpec)
+                .post(Endpoint.DEPOSIT, request);
     }
 }

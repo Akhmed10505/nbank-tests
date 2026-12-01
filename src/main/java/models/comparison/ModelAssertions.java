@@ -3,7 +3,6 @@ package models.comparison;
 import org.assertj.core.api.AbstractAssert;
 
 public class ModelAssertions extends AbstractAssert<ModelAssertions, Object> {
-    public static ModelAssertions ModelAssertions;
     private final Object request;
     private final Object response;
 

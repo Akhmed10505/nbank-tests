@@ -1,6 +1,8 @@
 package requests.steps;
 
+import generators.RandomModelGenerator;
 import io.restassured.specification.RequestSpecification;
+import models.AccountResponse;
 import models.CreateAccountResponse;
 import models.DepositRequest;
 import requests.skelethon.ApiRequester;
@@ -8,10 +10,11 @@ import requests.skelethon.Endpoint;
 import specs.ResponseSpecs;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
+
+import static testdata.TestData.MAX_DEPOSIT_AMOUNT;
 
 public class AccountSteps {
-    private static final BigDecimal MAX_DEPOSIT =
-            new BigDecimal("5000.00");
 
     public long createAccount(RequestSpecification userSpec) {
         CreateAccountResponse account = (CreateAccountResponse)
@@ -23,15 +26,13 @@ public class AccountSteps {
         return account.getId();
     }
 
-    public long createFundedAccount(
-            RequestSpecification userSpec,
-            BigDecimal initialBalance
-    ) {
+    public long createFundedAccount(RequestSpecification userSpec, BigDecimal initialBalance) {
+
         long accountId = createAccount(userSpec);
         BigDecimal remaining = initialBalance;
 
         while (remaining.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal depositAmount = remaining.min(MAX_DEPOSIT);
+            BigDecimal depositAmount = remaining.min(MAX_DEPOSIT_AMOUNT);
             deposit(userSpec, accountId, depositAmount);
             remaining = remaining.subtract(depositAmount);
         }
@@ -39,33 +40,28 @@ public class AccountSteps {
         return accountId;
     }
 
-    public void deposit(
-            RequestSpecification userSpec,
-            long accountId,
-            BigDecimal amount
-    ) {
-        DepositRequest request = DepositRequest.builder()
-                .id(accountId)
-                .balance(amount.doubleValue())
-                .build();
-
-        new ApiRequester(
-                userSpec,
-                ResponseSpecs.returnsOk()
-        ).post(Endpoint.DEPOSIT, request);
+    public void deposit(RequestSpecification userSpec, long accountId, BigDecimal amount) {
+        DepositRequest request = RandomModelGenerator.generate(
+                DepositRequest.class,
+                generated -> {
+                    generated.setId(accountId);
+                    generated.setBalance(amount.doubleValue());
+                }
+        );
+        new ApiRequester(userSpec, ResponseSpecs.returnsOk())
+                .post(Endpoint.DEPOSIT, request);
     }
 
-    public double getBalance(
-            RequestSpecification userSpec,
-            long accountId
-    ) {
-        return new ApiRequester(
-                userSpec,
-                ResponseSpecs.returnsOk()
-        ).get(Endpoint.CUSTOMER_ACCOUNTS)
+    public double getBalance(RequestSpecification userSpec, long accountId) {
+
+        AccountResponse[] accounts = new ApiRequester(userSpec, ResponseSpecs.returnsOk())
+                .get(Endpoint.CUSTOMER_ACCOUNTS)
                 .extract()
-                .jsonPath()
-                .getDouble(
-                        "find { it.id == " + accountId + " }.balance");
+                .as(AccountResponse[].class);
+        return Arrays.stream(accounts)
+                .filter(account -> account.getId() == accountId)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Счёт с id " + accountId + " не найден"))
+                .getBalance();
     }
 }

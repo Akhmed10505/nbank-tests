@@ -1,5 +1,6 @@
 package iteration2;
 
+import generators.RandomModelGenerator;
 import models.TransferRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -27,18 +28,18 @@ public class TransferTests extends BaseTest {
 
     public static Stream<Arguments> invalidTransferCases() {
         return Stream.of(
-                Arguments.of("нулевой перевод", BigDecimal.ZERO, new BigDecimal("10000")),
-                Arguments.of("ниже минимума", TestData.AMOUNT_BELOW_MINIMUM, new BigDecimal("10000")),
-                Arguments.of("выше максимума", TestData.TRANSFER_ABOVE_MAXIMUM, new BigDecimal("10000")),
-                Arguments.of("отрицательный перевод", BigDecimal.valueOf(-1), new BigDecimal("10000")),
-                Arguments.of("недостаточно средств", new BigDecimal("6000"), new BigDecimal("5000"))
+                Arguments.of("нулевой перевод", BigDecimal.ZERO, TestData.TRANSFER_INITIAL_BALANCE),
+                Arguments.of("ниже минимума", TestData.AMOUNT_BELOW_MINIMUM, TestData.TRANSFER_INITIAL_BALANCE),
+                Arguments.of("выше максимума", TestData.TRANSFER_ABOVE_MAXIMUM, TestData.TRANSFER_INITIAL_BALANCE),
+                Arguments.of("отрицательный перевод", BigDecimal.valueOf(-1), TestData.TRANSFER_INITIAL_BALANCE),
+                Arguments.of("недостаточно средств", TestData.INSUFFICIENT_TRANSFER_AMOUNT, TestData.INSUFFICIENT_TRANSFER_BALANCE)
         );
     }
 
     @ParameterizedTest(name = "Перевод проходит: {0}")
     @MethodSource("validTransferCases")
-    void userCanTransferValidAmount(String caseName, BigDecimal amount) {
-        BigDecimal senderStartBalance = new BigDecimal("10000");
+    public void userCanTransferValidAmount(String caseName, BigDecimal amount) {
+        BigDecimal senderStartBalance = TestData.TRANSFER_INITIAL_BALANCE;
 
         long senderId = accountSteps.createFundedAccount(
                 userSpec,
@@ -60,7 +61,7 @@ public class TransferTests extends BaseTest {
 
     @ParameterizedTest(name = "Перевод отклоняется: {0}")
     @MethodSource("invalidTransferCases")
-    void userCannotTransferInvalidAmount(
+    public void userCannotTransferInvalidAmount(
             String caseName,
             BigDecimal amount,
             BigDecimal senderStartBalance
@@ -77,7 +78,7 @@ public class TransferTests extends BaseTest {
                 .isCloseTo(senderStartBalance.doubleValue(), within(0.001));
 
         assertThat(accountSteps.getBalance(userSpec, receiverId))
-                .isCloseTo(0.0, within(0.001));
+                .isCloseTo(TestData.ZERO_BALANCE.doubleValue(), within(0.001));
     }
 
     private void sendTransfer(
@@ -86,11 +87,14 @@ public class TransferTests extends BaseTest {
             BigDecimal amount,
             io.restassured.specification.ResponseSpecification responseSpec
     ) {
-        TransferRequest request = TransferRequest.builder()
-                .senderAccountId(senderId)
-                .receiverAccountId(receiverId)
-                .amount(amount.doubleValue())
-                .build();
+        TransferRequest request = RandomModelGenerator.generate(
+                TransferRequest.class,
+                generated -> {
+                    generated.setSenderAccountId(senderId);
+                    generated.setReceiverAccountId(receiverId);
+                    generated.setAmount(amount.doubleValue());
+                }
+        );
 
         new ApiRequester(userSpec, responseSpec)
                 .post(Endpoint.TRANSFER, request);

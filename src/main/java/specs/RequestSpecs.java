@@ -1,6 +1,8 @@
 package specs;
 
 import configs.Config;
+import configs.FrameworkConstants;
+import generators.RandomModelGenerator;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.filter.log.RequestLoggingFilter;
 import io.restassured.filter.log.ResponseLoggingFilter;
@@ -31,9 +33,8 @@ public final class RequestSpecs {
                         new ResponseLoggingFilter()
                 ))
                 .setBaseUri(
-                        Config.getProperty("server")
-                                + Config.getProperty("apiVersion")
-                );
+                        Config.getProperty(FrameworkConstants.SERVER_PROPERTY)
+                                + Config.getProperty(FrameworkConstants.API_VERSION_PROPERTY));
     }
 
     public static RequestSpecification unauthSpec() {
@@ -41,47 +42,43 @@ public final class RequestSpecs {
     }
 
     public static RequestSpecification adminSpec() {
-        String credentials = Config.getProperty("admin.username")
-                + ":"
-                + Config.getProperty("admin.password");
+        String credentials =
+                Config.getProperty(FrameworkConstants.ADMIN_USERNAME_PROPERTY)
+                        + FrameworkConstants.CREDENTIALS_SEPARATOR
+                        + Config.getProperty(FrameworkConstants.ADMIN_PASSWORD_PROPERTY);
 
-        String authorization = "Basic " + Base64.getEncoder().encodeToString(
+        String authorization = FrameworkConstants.BASIC_AUTH_PREFIX
+                + Base64.getEncoder().encodeToString(
                 credentials.getBytes(StandardCharsets.UTF_8)
         );
 
         return defaultRequestBuilder()
-                .addHeader("Authorization", authorization)
+                .addHeader(FrameworkConstants.AUTHORIZATION_HEADER, authorization)
                 .build();
     }
 
-    public static RequestSpecification authAsUser(
-            String username,
-            String password
-    ) {
-        String authorization = AUTH_HEADERS.computeIfAbsent(
-                username,
-                ignored -> loginAndGetAuthorization(username, password)
-        );
+    public static RequestSpecification authAsUser(String username, String password) {
+        String authorization = AUTH_HEADERS.computeIfAbsent(username, ignored -> loginAndGetAuthorization(username, password));
 
         return defaultRequestBuilder()
-                .addHeader("Authorization", authorization)
+                .addHeader(FrameworkConstants.AUTHORIZATION_HEADER, authorization)
                 .build();
     }
 
-    private static String loginAndGetAuthorization(
-            String username,
-            String password
-    ) {
-        LoginUserRequest request = LoginUserRequest.builder()
-                .username(username)
-                .password(password)
-                .build();
+    private static String loginAndGetAuthorization(String username, String password) {
+        LoginUserRequest request = RandomModelGenerator.generate(
+                LoginUserRequest.class,
+                generated -> {
+                    generated.setUsername(username);
+                    generated.setPassword(password);
+                }
+        );
 
         return new ApiRequester(
                 unauthSpec(),
                 ResponseSpecs.returnsOk())
                 .post(Endpoint.LOGIN, request)
                 .extract()
-                .header("Authorization");
+                .header(FrameworkConstants.AUTHORIZATION_HEADER);
     }
 }
