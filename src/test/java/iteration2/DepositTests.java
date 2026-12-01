@@ -1,7 +1,7 @@
 package iteration2;
 
-import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.ResponseSpecification;
+import models.AccountResponse;
 import models.DepositRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -13,6 +13,7 @@ import specs.ResponseSpecs;
 import testdata.TestData;
 
 
+import java.util.Arrays;
 import java.util.stream.Stream;
 
 
@@ -76,12 +77,19 @@ public class DepositTests {
     }
 
     private double getBalance(long accountId) {
-        ValidatableResponse response = new CustomerAccountsRequester(
-                RequestSpecs.userSpec(), ResponseSpecs.returnsOk())
-                .get();
+        AccountResponse[] accounts = new CustomerAccountsRequester(
+                RequestSpecs.userSpec(),
+                ResponseSpecs.returnsOk()
+        ).get()
+                .extract()
+                .as(AccountResponse[].class);
 
-        return response.extract()
-                .jsonPath()
-                .getDouble("find { it.id == " + accountId + " }.balance");
+        return Arrays.stream(accounts)
+                .filter(account -> account.getId() == accountId)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(
+                        "Счёт с id " + accountId + " не найден"
+                ))
+                .getBalance();
     }
 }

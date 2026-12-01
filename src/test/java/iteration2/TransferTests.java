@@ -1,7 +1,7 @@
 package iteration2;
 
-import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.ResponseSpecification;
+import models.AccountResponse;
 import models.TransferRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -11,6 +11,8 @@ import requests.TransferRequester;
 import specs.RequestSpecs;
 import specs.ResponseSpecs;
 import testdata.TestData;
+
+import java.util.Arrays;
 import java.util.stream.Stream;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.within;
@@ -91,13 +93,19 @@ public class TransferTests {
     }
 
     private double getBalance(long accountId) {
-        ValidatableResponse response = new CustomerAccountsRequester(
+        AccountResponse[] accounts = new CustomerAccountsRequester(
                 RequestSpecs.userSpec(),
-                ResponseSpecs.returnsOk())
-                .get();
+                ResponseSpecs.returnsOk()
+        ).get()
+                .extract()
+                .as(AccountResponse[].class);
 
-        return response.extract()
-                .jsonPath()
-                .getDouble("find { it.id == " + accountId + " }.balance");
+        return Arrays.stream(accounts)
+                .filter(account -> account.getId() == accountId)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(
+                        "Счёт с id " + accountId + " не найден"
+                ))
+                .getBalance();
     }
 }
