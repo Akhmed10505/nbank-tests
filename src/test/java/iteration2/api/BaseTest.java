@@ -1,4 +1,4 @@
-package iteration2;
+package iteration2.api;
 
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeEach;
