@@ -1,5 +1,6 @@
 package generators;
 
+import com.github.curiousoddman.rgxgen.RgxGen;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -29,7 +30,14 @@ public final class RandomModelGenerator {
                 }
 
                 field.setAccessible(true);
-                field.set(model, generateValue(field.getType()));
+
+                GeneratingRule rule = field.getAnnotation(GeneratingRule.class);
+
+                Object value = rule == null
+                        ? generateValue(field.getType())
+                        : generateFromRegex(rule.regex(), field.getType());
+
+                field.set(model, value);
             }
 
             customizer.accept(model);
@@ -62,6 +70,24 @@ public final class RandomModelGenerator {
 
         throw new IllegalArgumentException(
                 "Нет генерации для типа " + fieldType.getSimpleName()
+        );
+    }
+
+    private static Object generateFromRegex(String regex, Class<?> fieldType) {
+        String value = RgxGen.parse(regex).generate();
+
+        if (fieldType == String.class) {
+            return value;
+        }
+        if (fieldType == int.class || fieldType == Integer.class) {
+            return Integer.parseInt(value);
+        }
+        if (fieldType == long.class || fieldType == Long.class) {
+            return Long.parseLong(value);
+        }
+
+        throw new IllegalArgumentException(
+                "Нельзя применить regex к типу " + fieldType.getSimpleName()
         );
     }
 }
