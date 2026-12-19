@@ -8,11 +8,13 @@ import models.CreateUserRequest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import requests.steps.AdminSteps;
+import specs.RequestSpecs;
 import testdata.TestUser;
 
 import java.util.Map;
 
 import static com.codeborne.selenide.Selenide.$;
+import static io.restassured.RestAssured.given;
 
 public class LoginUserTest {
 
@@ -40,6 +42,19 @@ public class LoginUserTest {
         $("button").click();
 
         $(Selectors.byText("Admin Panel")).shouldBe(Condition.visible);
+
+        $(Selectors.byText("Admin Panel")).shouldBe(Condition.visible);
+
+        String authorization = Selenide.executeJavaScript(
+                "return localStorage.getItem('authToken');"
+        );
+
+        given()
+                .spec(RequestSpecs.unauthSpec())
+                .header("Authorization", authorization)
+                .get("/admin/users")
+                .then()
+                .statusCode(200);
     }
 
     @Test
@@ -53,5 +68,20 @@ public class LoginUserTest {
         $("button").click();
 
         $(Selectors.byClassName("welcome-text")).shouldBe(Condition.visible).shouldHave(Condition.text("Welcome, noname!"));
+
+        $(Selectors.byClassName("welcome-text"))
+                .shouldBe(Condition.visible)
+                .shouldHave(Condition.text("Welcome, noname!"));
+
+        String authorization = Selenide.executeJavaScript(
+                "return localStorage.getItem('authToken');"
+        );
+
+        given()
+                .spec(RequestSpecs.unauthSpec())
+                .header("Authorization", authorization)
+                .get("/customer/profile")
+                .then()
+                .statusCode(200);
     }
 }

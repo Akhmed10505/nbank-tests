@@ -59,6 +59,7 @@ public class UpdateCustomerProfileUiTests {
                 .click();
 
         $("body").shouldHave(Condition.text("Welcome, John Smith!"));
+        assertThat(getProfile(userSpec).getName()).isEqualTo("John Smith");
     }
 
     @Test
