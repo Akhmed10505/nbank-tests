@@ -2,16 +2,16 @@ package iteration2.api;
 
 
 
-import generators.RandomModelGenerator;
-import models.CustomerProfileResponse;
-import models.UpdateCustomerProfileRequest;
+import api.generators.RandomModelGenerator;
+import api.models.CustomerProfileResponse;
+import api.models.UpdateCustomerProfileRequest;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.skelethon.ApiRequester;
-import requests.skelethon.Endpoint;
-import specs.ResponseSpecs;
+import api.requests.skelethon.ApiRequester;
+import api.requests.skelethon.Endpoint;
+import api.specs.ResponseSpecs;
 
 
 import java.util.stream.Stream;

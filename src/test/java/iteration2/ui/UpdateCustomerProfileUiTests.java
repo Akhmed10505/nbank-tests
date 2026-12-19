@@ -3,18 +3,18 @@ package iteration2.ui;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Configuration;
 import io.restassured.specification.RequestSpecification;
-import models.CustomerProfileResponse;
-import models.LoginUserRequest;
-import models.UpdateCustomerProfileRequest;
+import api.models.CustomerProfileResponse;
+import api.models.LoginUserRequest;
+import api.models.UpdateCustomerProfileRequest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.Alert;
-import requests.skelethon.ApiRequester;
-import requests.skelethon.Endpoint;
-import requests.steps.AdminSteps;
-import specs.RequestSpecs;
-import specs.ResponseSpecs;
-import testdata.TestUser;
+import api.requests.skelethon.ApiRequester;
+import api.requests.skelethon.Endpoint;
+import api.requests.steps.AdminSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
+import api.testdata.TestUser;
 
 import java.util.Map;
 

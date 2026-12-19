@@ -2,10 +2,10 @@ package iteration2.api;
 
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeEach;
-import requests.steps.AccountSteps;
-import requests.steps.AdminSteps;
-import specs.RequestSpecs;
-import testdata.TestUser;
+import api.requests.steps.AccountSteps;
+import api.requests.steps.AdminSteps;
+import api.specs.RequestSpecs;
+import api.testdata.TestUser;
 
 public abstract class BaseTest {
     protected TestUser testUser;

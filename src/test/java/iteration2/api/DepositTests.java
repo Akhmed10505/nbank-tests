@@ -1,16 +1,16 @@
 package iteration2.api;
 
 
-import generators.RandomModelGenerator;
+import api.generators.RandomModelGenerator;
 import io.restassured.specification.ResponseSpecification;
-import models.DepositRequest;
+import api.models.DepositRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import requests.skelethon.ApiRequester;
-import requests.skelethon.Endpoint;
-import specs.ResponseSpecs;
-import testdata.TestData;
+import api.requests.skelethon.ApiRequester;
+import api.requests.skelethon.Endpoint;
+import api.specs.ResponseSpecs;
+import api.testdata.TestData;
 
 
 import java.math.BigDecimal;

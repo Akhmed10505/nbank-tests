@@ -1,87 +1,67 @@
 package iteration1.ui;
 
-import com.codeborne.selenide.Condition;
-import com.codeborne.selenide.Configuration;
-import com.codeborne.selenide.Selectors;
-import com.codeborne.selenide.Selenide;
-import models.CreateUserRequest;
-import org.junit.jupiter.api.BeforeAll;
+import api.models.CreateUserRequest;
+import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.Test;
-import requests.steps.AdminSteps;
-import specs.RequestSpecs;
-import testdata.TestUser;
+import api.requests.steps.AdminSteps;
+import api.specs.RequestSpecs;
+import api.testdata.TestUser;
+import ui.pages.AdminPanel;
+import ui.pages.LoginPage;
+import ui.pages.UserDashboard;
 
-import java.util.Map;
 
-import static com.codeborne.selenide.Selenide.$;
+import static api.configs.FrameworkConstants.AUTHORIZATION_HEADER;
+import static api.requests.skelethon.Endpoint.CREATE_USER;
+import static api.requests.skelethon.Endpoint.CUSTOMER_PROFILE;
+import static com.codeborne.selenide.Condition.text;
+import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.Selenide.executeJavaScript;
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 
-public class LoginUserTest {
-
-    @BeforeAll
-    public static void setupSelenoid() {
-        Configuration.remote = "http://localhost:4444/wd/hub";
-        Configuration.baseUrl = "http://192.168.1.226:3000";
-        Configuration.browser = "chrome";
-        Configuration.browserSize = "1920x1080";
-
-        Configuration.browserCapabilities.setCapability("selenoid:options",
-                Map.of("enableVNC", true, "enableLog", true)
-        );
-
-    }
+public class LoginUserTest extends BaseUiTest {
 
     @Test
     public void adminCanLoginWithCorrectDataTest() {
-        CreateUserRequest admin = CreateUserRequest.builder().username("admin").password("admin").build();
+        CreateUserRequest admin = CreateUserRequest.getAdmin();
 
-        Selenide.open("/login");
+        new LoginPage().open()
+                .login(admin.getUsername(), admin.getPassword())
+                .getPage(AdminPanel.class)
+                .getAdminPanelText()
+                .shouldBe(visible);
 
-        $(Selectors.byAttribute("placeholder", "Username")).sendKeys(admin.getUsername());
-        $(Selectors.byAttribute("placeholder", "Password")).sendKeys(admin.getPassword());
-        $("button").click();
-
-        $(Selectors.byText("Admin Panel")).shouldBe(Condition.visible);
-
-        $(Selectors.byText("Admin Panel")).shouldBe(Condition.visible);
-
-        String authorization = Selenide.executeJavaScript(
-                "return localStorage.getItem('authToken');"
-        );
+        String authorization = executeJavaScript("return localStorage.getItem('authToken');");
+        assertThat(authorization).isNotBlank();
 
         given()
                 .spec(RequestSpecs.unauthSpec())
-                .header("Authorization", authorization)
-                .get("/admin/users")
+                .header(AUTHORIZATION_HEADER, authorization)
+                .get(CREATE_USER.getPath())
                 .then()
-                .statusCode(200);
+                .statusCode(HttpStatus.SC_OK);
     }
 
     @Test
     public void userCanLoginWithCorrectDataTest() {
         TestUser user = AdminSteps.createUser();
 
-        Selenide.open("/login");
+        new LoginPage().open()
+                .login(user.username(), user.password())
+                .getPage(UserDashboard.class)
+                .getWelcomeText()
+                .shouldBe(visible)
+                .shouldHave(text("Welcome, noname!"));
 
-        $(Selectors.byAttribute("placeholder", "Username")).sendKeys(user.username());
-        $(Selectors.byAttribute("placeholder", "Password")).sendKeys(user.password());
-        $("button").click();
-
-        $(Selectors.byClassName("welcome-text")).shouldBe(Condition.visible).shouldHave(Condition.text("Welcome, noname!"));
-
-        $(Selectors.byClassName("welcome-text"))
-                .shouldBe(Condition.visible)
-                .shouldHave(Condition.text("Welcome, noname!"));
-
-        String authorization = Selenide.executeJavaScript(
-                "return localStorage.getItem('authToken');"
-        );
+        String authorization = executeJavaScript("return localStorage.getItem('authToken');");
+        assertThat(authorization).isNotBlank();
 
         given()
                 .spec(RequestSpecs.unauthSpec())
-                .header("Authorization", authorization)
-                .get("/customer/profile")
+                .header(AUTHORIZATION_HEADER, authorization)
+                .get(CUSTOMER_PROFILE.getPath())
                 .then()
-                .statusCode(200);
+                .statusCode(HttpStatus.SC_OK);
     }
 }
