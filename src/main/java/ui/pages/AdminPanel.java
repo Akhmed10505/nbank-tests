@@ -3,11 +3,16 @@ package ui.pages;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
+import ui.elements.UserBage;
 
+import java.util.List;
+
+import static com.codeborne.selenide.Condition.exactText;
+import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selectors.byText;
 import static com.codeborne.selenide.Selenide.$;
 
-public class AdminPanel extends BasePage<AdminPanel>{
+public class AdminPanel extends BasePage<AdminPanel> {
     @Getter
     private final SelenideElement adminPanelText = $(byText("Admin Panel"));
 
@@ -27,7 +32,16 @@ public class AdminPanel extends BasePage<AdminPanel>{
         return this;
     }
 
-    public ElementsCollection getAllUsers() {
+    public AdminPanel waitForUser(String username, String role) {
+        userRows().findBy(exactText(username + "\n" + role)).shouldBe(visible);
+        return this;
+    }
+
+    public List<UserBage> getAllUsers() {
+        return generatePageElements(userRows(), UserBage::new);
+    }
+
+    private ElementsCollection userRows() {
         return $(byText("All Users")).parent().findAll("li");
     }
 }

@@ -1,24 +1,30 @@
 package iteration1.ui;
 
+import api.configs.Config;
 import api.models.CreateUserRequest;
-import api.specs.RequestSpecs;
 import api.testdata.TestUser;
 import com.codeborne.selenide.Configuration;
+import common.extensions.AdminSessionExtension;
+import common.extensions.BrowserMatchExtension;
+import common.extensions.UserSessionExtension;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.extension.ExtendWith;
+import ui.pages.BasePage;
 
 import java.util.Map;
 
-import static com.codeborne.selenide.Selenide.executeJavaScript;
-import static com.codeborne.selenide.Selenide.open;
 
+@ExtendWith(AdminSessionExtension.class)
+@ExtendWith(UserSessionExtension.class)
+@ExtendWith(BrowserMatchExtension.class)
 public abstract class BaseUiTest {
 
     @BeforeAll
     public static void setupSelenoid() {
-        Configuration.remote = "http://localhost:4444/wd/hub";
-        Configuration.baseUrl = "http://192.168.1.226:3000";
-        Configuration.browser = "chrome";
-        Configuration.browserSize = "1920x1080";
+        Configuration.remote = Config.getProperty("uiRemote");
+        Configuration.baseUrl = Config.getProperty("uiBaseUrl");
+        Configuration.browser = Config.getProperty("browser");
+        Configuration.browserSize = Config.getProperty("browserSize");
 
         Configuration.browserCapabilities.setCapability("selenoid:options",
                 Map.of("enableVNC", true, "enableLog", true));
@@ -33,9 +39,6 @@ public abstract class BaseUiTest {
     }
 
     protected void authAsUser(String username, String password) {
-        String authorization = RequestSpecs.getUserAuthHeader(username, password);
-
-        open("/");
-        executeJavaScript("localStorage.setItem('authToken', arguments[0]);", authorization);
+        BasePage.authAsUser(username, password);
     }
 }
