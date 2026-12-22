@@ -1,14 +1,14 @@
 package iteration2.ui;
 
+import common.annotations.UserSession;
+import common.storage.SessionStorage;
 import io.restassured.specification.RequestSpecification;
-import api.models.AccountResponse;
 import api.models.CreateAccountResponse;
 import iteration1.ui.BaseUiTest;
 import org.junit.jupiter.api.Test;
 import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
 import api.requests.steps.AccountSteps;
-import api.requests.steps.AdminSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import api.testdata.TestData;
@@ -17,27 +17,26 @@ import ui.pages.BankAlert;
 import ui.pages.UserDashboard;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class TransferUiTests extends BaseUiTest {
     @Test
+    @UserSession
     public void userCanTransfer100ThroughUi() {
-        TestUser user = AdminSteps.createUser();
+        TestUser user = SessionStorage.getUser();
         RequestSpecification userSpec = RequestSpecs.authAsUser(user.username(), user.password());
         AccountSteps accountSteps = new AccountSteps();
 
-        long senderId = accountSteps.createFundedAccount(userSpec, TestData.TRANSFER_INITIAL_BALANCE);
+        long senderId = accountSteps.createFundedAccount(
+                userSpec, TestData.TRANSFER_INITIAL_BALANCE);
         CreateAccountResponse receiver = (CreateAccountResponse)
                 new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
                         .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
 
-        AccountResponse sender = getAccountById(userSpec, senderId);
+        CreateAccountResponse sender = getAccountById(senderId);
         double senderBalanceBefore = sender.getBalance();
         double receiverBalanceBefore = accountSteps.getBalance(userSpec, receiver.getId());
-
-        authAsUser(user);
 
         new UserDashboard().open().openTransfer()
                 .transfer(sender.getAccountNumber(), user.username(),
@@ -53,8 +52,9 @@ public class TransferUiTests extends BaseUiTest {
     }
 
     @Test
+    @UserSession
     public void userCannotTransferMoreThan10000ThroughUi() {
-        TestUser user = AdminSteps.createUser();
+        TestUser user = SessionStorage.getUser();
         RequestSpecification userSpec = RequestSpecs.authAsUser(user.username(), user.password());
         AccountSteps accountSteps = new AccountSteps();
 
@@ -64,11 +64,9 @@ public class TransferUiTests extends BaseUiTest {
                 new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
                         .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
 
-        AccountResponse sender = getAccountById(userSpec, senderId);
+        CreateAccountResponse sender = getAccountById(senderId);
         double senderBalanceBefore = sender.getBalance();
         double receiverBalanceBefore = accountSteps.getBalance(userSpec, receiver.getId());
-
-        authAsUser(user);
 
         new UserDashboard().open().openTransfer()
                 .transfer(sender.getAccountNumber(), user.username(),
@@ -82,8 +80,9 @@ public class TransferUiTests extends BaseUiTest {
     }
 
     @Test
+    @UserSession
     public void userCannotTransferWithoutConfirmationThroughUi() {
-        TestUser user = AdminSteps.createUser();
+        TestUser user = SessionStorage.getUser();
         RequestSpecification userSpec = RequestSpecs.authAsUser(user.username(), user.password());
         AccountSteps accountSteps = new AccountSteps();
 
@@ -92,11 +91,9 @@ public class TransferUiTests extends BaseUiTest {
                 new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
                         .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
 
-        AccountResponse sender = getAccountById(userSpec, senderId);
+        CreateAccountResponse sender = getAccountById(senderId);
         double senderBalanceBefore = sender.getBalance();
         double receiverBalanceBefore = accountSteps.getBalance(userSpec, receiver.getId());
-
-        authAsUser(user);
 
         new UserDashboard().open().openTransfer()
                 .transfer(sender.getAccountNumber(), user.username(),
@@ -109,13 +106,8 @@ public class TransferUiTests extends BaseUiTest {
                 .isEqualTo(receiverBalanceBefore);
     }
 
-    private AccountResponse getAccountById(RequestSpecification userSpec, long accountId) {
-        AccountResponse[] accounts = new ApiRequester(userSpec, ResponseSpecs.returnsOk())
-                .get(Endpoint.CUSTOMER_ACCOUNTS)
-                .extract()
-                .as(AccountResponse[].class);
-
-        return Arrays.stream(accounts)
+    private CreateAccountResponse getAccountById(long accountId) {
+        return SessionStorage.getSteps().getAllAccounts().stream()
                 .filter(account -> account.getId() == accountId)
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Счёт с id " + accountId + " не найден"));

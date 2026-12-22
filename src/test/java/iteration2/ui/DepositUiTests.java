@@ -1,5 +1,7 @@
 package iteration2.ui;
 
+import common.annotations.UserSession;
+import common.storage.SessionStorage;
 import io.restassured.specification.RequestSpecification;
 import api.models.CreateAccountResponse;
 import iteration1.ui.BaseUiTest;
@@ -7,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
 import api.requests.steps.AccountSteps;
-import api.requests.steps.AdminSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import api.testdata.TestUser;
@@ -19,8 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class DepositUiTests extends BaseUiTest {
     @Test
+    @UserSession
     public void userCanDeposit100ThroughUi() {
-        TestUser user = AdminSteps.createUser();
+        TestUser user = SessionStorage.getUser();
         RequestSpecification userSpec = RequestSpecs.authAsUser(user.username(), user.password());
         AccountSteps accountSteps = new AccountSteps();
 
@@ -28,8 +30,6 @@ public class DepositUiTests extends BaseUiTest {
                 new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
                         .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
         double balanceBefore = accountSteps.getBalance(userSpec, account.getId());
-
-        authAsUser(user);
 
         new UserDashboard().open().openDeposit()
                 .deposit(account.getAccountNumber(), "100")
@@ -42,8 +42,9 @@ public class DepositUiTests extends BaseUiTest {
     }
 
     @Test
+    @UserSession
     public void userCannotDepositMoreThan5000ThroughUi() {
-        TestUser user = AdminSteps.createUser();
+        TestUser user = SessionStorage.getUser();
         RequestSpecification userSpec = RequestSpecs.authAsUser(user.username(), user.password());
         AccountSteps accountSteps = new AccountSteps();
 
@@ -51,8 +52,6 @@ public class DepositUiTests extends BaseUiTest {
                 new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
                         .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
         double balanceBefore = accountSteps.getBalance(userSpec, account.getId());
-
-        authAsUser(user);
 
         new UserDashboard().open().openDeposit()
                 .deposit(account.getAccountNumber(), "5000.01")
