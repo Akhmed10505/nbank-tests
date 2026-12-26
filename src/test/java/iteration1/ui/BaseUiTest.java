@@ -7,11 +7,14 @@ import com.codeborne.selenide.Configuration;
 import common.extensions.AdminSessionExtension;
 import common.extensions.BrowserMatchExtension;
 import common.extensions.UserSessionExtension;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.extension.ExtendWith;
 import ui.pages.BasePage;
 
 import java.util.Map;
+
+import static com.codeborne.selenide.Selenide.closeWebDriver;
 
 
 @ExtendWith(AdminSessionExtension.class)
@@ -40,5 +43,10 @@ public abstract class BaseUiTest {
 
     protected void authAsUser(String username, String password) {
         BasePage.authAsUser(username, password);
+    }
+
+    @AfterEach
+    void closeBrowser() {
+        closeWebDriver();
     }
 }

@@ -17,14 +17,17 @@ public class CreateAccountTest extends BaseUiTest {
     @Test
     @UserSession
     public void userCanCreateAccountTest() {
-        new UserDashboard().open().createNewAccount();
+        UserDashboard dashboard = new UserDashboard().open().createNewAccount();
+        String alertText = dashboard.readAlertAndAccept();
 
-        List<CreateAccountResponse> createdAccounts = SessionStorage.getSteps().getAllAccounts();
+        List<CreateAccountResponse> createdAccounts =
+                SessionStorage.getSteps().getAllAccounts();
+
         assertThat(createdAccounts).hasSize(1);
 
-        new UserDashboard().checkAlertMessageAndAccept(
-                BankAlert.ACCOUNT_CREATED.getMessage() + createdAccounts.getFirst().getAccountNumber());
-
-        assertThat(createdAccounts.getFirst().getBalance()).isZero();
+        CreateAccountResponse account = createdAccounts.getFirst();
+        assertThat(alertText).contains(
+                BankAlert.ACCOUNT_CREATED.getMessage() + account.getAccountNumber());
+        assertThat(account.getBalance()).isZero();
     }
 }
