@@ -6,7 +6,9 @@ import api.testdata.TestUser;
 import com.codeborne.selenide.Configuration;
 import common.extensions.AdminSessionExtension;
 import common.extensions.BrowserMatchExtension;
+import common.extensions.TimingExtension;
 import common.extensions.UserSessionExtension;
+import common.storage.SessionStorage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +22,7 @@ import static com.codeborne.selenide.Selenide.closeWebDriver;
 @ExtendWith(AdminSessionExtension.class)
 @ExtendWith(UserSessionExtension.class)
 @ExtendWith(BrowserMatchExtension.class)
+@ExtendWith(TimingExtension.class)
 public abstract class BaseUiTest {
 
     @BeforeAll
@@ -28,6 +31,7 @@ public abstract class BaseUiTest {
         Configuration.baseUrl = Config.getProperty("uiBaseUrl");
         Configuration.browser = Config.getProperty("browser");
         Configuration.browserSize = Config.getProperty("browserSize");
+        Configuration.headless=true;
 
         Configuration.browserCapabilities.setCapability("selenoid:options",
                 Map.of("enableVNC", true, "enableLog", true));
@@ -47,6 +51,10 @@ public abstract class BaseUiTest {
 
     @AfterEach
     void closeBrowser() {
-        closeWebDriver();
+        try {
+            closeWebDriver();
+        } finally {
+            SessionStorage.clear();
+        }
     }
 }

@@ -9,9 +9,9 @@ import api.testdata.TestUser;
 
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
 
-public class CreateAccountTests {
+
+public class CreateAccountTests extends BaseTest {
 
     @Test
     public void userCanCreateAccountTest() {
@@ -20,7 +20,7 @@ public class CreateAccountTests {
         long createdAccountId = new AccountSteps().createAccount(
                 RequestSpecs.authAsUser(user.username(), user.password()));
 
-        assertThat(new UserSteps(user.username(), user.password()).getAllAccounts())
+        softly.assertThat(new UserSteps(user.username(), user.password()).getAllAccounts())
                 .extracting(CreateAccountResponse::getId)
                 .contains(createdAccountId);
     }
@@ -29,7 +29,7 @@ public class CreateAccountTests {
     public void userCanGetAccountsTest() {
         TestUser user = AdminSteps.createUser();
 
-        assertThat(new UserSteps(user.username(), user.password()).getAllAccounts())
+        softly.assertThat(new UserSteps(user.username(), user.password()).getAllAccounts())
                 .isEmpty();
     }
 }

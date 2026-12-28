@@ -6,23 +6,24 @@ import api.testdata.TestUser;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class SessionStorage {
-    private static final SessionStorage INSTANCE = new SessionStorage();
-
-    private final LinkedHashMap<TestUser, UserSteps> userStepsMap = new LinkedHashMap<>();
+    private static final ThreadLocal<Map<TestUser, UserSteps>> USER_STEPS = ThreadLocal.withInitial(LinkedHashMap::new);
 
     private SessionStorage() {
     }
 
     public static void addUsers(List<TestUser> users) {
+        Map<TestUser, UserSteps> userStepsMap = USER_STEPS.get();
+
         for (TestUser user : users) {
-            INSTANCE.userStepsMap.put(user, new UserSteps(user.username(), user.password()));
+            userStepsMap.put(user, new UserSteps(user.username(), user.password()));
         }
     }
 
     public static TestUser getUser(int number) {
-        return new ArrayList<>(INSTANCE.userStepsMap.keySet()).get(number - 1);
+        return new ArrayList<>(USER_STEPS.get().keySet()).get(number - 1);
     }
 
     public static TestUser getUser() {
@@ -30,7 +31,7 @@ public class SessionStorage {
     }
 
     public static UserSteps getSteps(int number) {
-        return new ArrayList<>(INSTANCE.userStepsMap.values()).get(number - 1);
+        return new ArrayList<>(USER_STEPS.get().values()).get(number - 1);
     }
 
     public static UserSteps getSteps() {
@@ -38,6 +39,6 @@ public class SessionStorage {
     }
 
     public static void clear() {
-        INSTANCE.userStepsMap.clear();
+        USER_STEPS.remove();
     }
 }

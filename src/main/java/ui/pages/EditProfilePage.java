@@ -17,6 +17,11 @@ public class EditProfilePage extends BasePage<EditProfilePage> {
         return "/edit-profile";
     }
 
+    public EditProfilePage waitForCurrentName(String expectedName) {
+        nameInput.shouldHave(Condition.exactValue(expectedName));
+        return this;
+    }
+
     public EditProfilePage saveName(String name) {
         nameInput.setValue(name);
         saveButton.click();

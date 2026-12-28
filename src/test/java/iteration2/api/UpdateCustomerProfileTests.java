@@ -38,7 +38,7 @@ public class UpdateCustomerProfileTests extends BaseTest {
 
     @ParameterizedTest(name = "Профиль принимает имя: {0}")
     @MethodSource("validNameCases")
-    void userCanUpdateProfileWithValidName(String caseName, String name) {
+    public void userCanUpdateProfileWithValidName(String caseName, String name) {
         updateName(name, ResponseSpecs.returnsOk());
 
         assertThat(getProfile().getName()).isEqualTo(name);
@@ -46,7 +46,7 @@ public class UpdateCustomerProfileTests extends BaseTest {
 
     @ParameterizedTest(name = "Профиль отклоняет имя: {0}")
     @MethodSource("invalidNameCases")
-    void userCannotUpdateProfileWithInvalidName(String caseName, String name) {
+    public void userCannotUpdateProfileWithInvalidName(String caseName, String name) {
         String nameBefore = getProfile().getName();
 
         updateName(name, ResponseSpecs.returnsBadRequest());

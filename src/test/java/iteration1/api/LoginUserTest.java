@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import static api.configs.FrameworkConstants.AUTHORIZATION_HEADER;
 
-public class LoginUserTest {
+public class LoginUserTest extends BaseTest {
 
     @Test
     public void adminCanGenerateAuthTokenTest() {

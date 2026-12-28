@@ -24,16 +24,25 @@ public class UpdateCustomerProfileUiTests extends BaseUiTest {
     @UserSession
     public void userCanUpdateNameThroughUi() {
         TestUser user = SessionStorage.getUser();
-        RequestSpecification userSpec = RequestSpecs.authAsUser(user.username(), user.password());
+        RequestSpecification userSpec =
+                RequestSpecs.authAsUser(user.username(), user.password());
+
+        String currentName = "Jane Doe";
+        String newName = "John Smith";
+
+        new ApiRequester(userSpec, ResponseSpecs.returnsOk())
+                .put(Endpoint.CUSTOMER_PROFILE,
+                        UpdateCustomerProfileRequest.builder().name(currentName).build());
 
         new UserDashboard().open().openProfile(user.username())
-                .saveName("John Smith")
+                .waitForCurrentName(currentName)
+                .saveName(newName)
                 .checkAlertMessageAndAccept(BankAlert.NAME_UPDATED.getMessage())
                 .goHome()
                 .getWelcomeText()
-                .shouldHave(Condition.text("Welcome, John Smith!"));
+                .shouldHave(Condition.text("Welcome, " + newName + "!"));
 
-        assertThat(getProfile(userSpec).getName()).isEqualTo("John Smith");
+        assertThat(getProfile(userSpec).getName()).isEqualTo(newName);
     }
 
     @Test
@@ -47,9 +56,9 @@ public class UpdateCustomerProfileUiTests extends BaseUiTest {
                         UpdateCustomerProfileRequest.builder().name("Jane Doe").build());
 
         new UserDashboard().open().openProfile(user.username())
+                .waitForCurrentName("Jane Doe")
                 .saveName("John123 Smith")
                 .checkAlertMessageAndAccept(BankAlert.INVALID_NAME.getMessage());
-
         assertThat(getProfile(userSpec).getName()).isEqualTo("Jane Doe");
     }
 

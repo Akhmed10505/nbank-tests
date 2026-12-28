@@ -14,9 +14,9 @@ import api.specs.ResponseSpecs;
 import org.junit.jupiter.api.Test;
 
 
-import static org.assertj.core.api.Assertions.assertThat;
 
-public class CreateUserTest {
+
+public class CreateUserTest extends BaseTest {
 
     @Test
     public void adminCanCreateUserTest() {
@@ -29,7 +29,7 @@ public class CreateUserTest {
 
         ModelAssertions.assertThatModels(request, createdUser).match();
 
-        assertThat(AdminSteps.getAllUsers())
+        softly.assertThat(AdminSteps.getAllUsers())
                 .anyMatch(user -> user.getId() == createdUser.getId()
                         && request.getUsername().equals(user.getUsername()));
     }
