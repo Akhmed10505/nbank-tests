@@ -5,8 +5,10 @@ import api.requests.skelethon.requesters.CrudRequester;
 import api.requests.steps.DataBaseSteps;
 import api.dao.AccountDao;
 import api.generators.RandomModelGenerator;
+import common.annotations.APIVersion;
 import io.restassured.specification.ResponseSpecification;
 import api.models.DepositRequest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -37,7 +39,6 @@ public class DepositTests extends BaseTest {
     public static Stream<Arguments> invalidDepositCases() {
         return Stream.of(
                 Arguments.of("нулевой депозит", BigDecimal.ZERO),
-                Arguments.of("ниже минимального", TestData.AMOUNT_BELOW_MINIMUM),
                 Arguments.of("выше максимального", TestData.DEPOSIT_ABOVE_MAXIMUM),
                 Arguments.of("отрицательный депозит", BigDecimal.valueOf(-1))
         );
@@ -66,6 +67,28 @@ public class DepositTests extends BaseTest {
 
         assertThat(accountSteps.getBalance(userSpec, accountId))
                 .isCloseTo(TestData.ZERO_BALANCE.doubleValue(), within(0.001));
+
+        AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
+        assertThat(accountDao).isNotNull();
+        assertThat(accountDao.getBalance()).isZero();
+    }
+
+    @Test
+    @APIVersion("with_validation_fix")
+    public void userCannotDepositBelowMinimumOnValidationFix() {
+        long accountId = accountSteps.createAccount(userSpec);
+
+        sendDeposit(accountId, TestData.AMOUNT_BELOW_MINIMUM, ResponseSpecs.returnsBadRequest());
+
+        assertThat(accountSteps.getBalance(userSpec, accountId)).isZero();
+    }
+
+    @Test
+    @APIVersion("with_database_with_fix")
+    public void depositBelowMinimumLeavesBalanceUnchangedOnDatabase() {
+        long accountId = accountSteps.createAccount(userSpec);
+
+        sendDeposit(accountId, TestData.AMOUNT_BELOW_MINIMUM, ResponseSpecs.returnsOk());
 
         AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
         assertThat(accountDao).isNotNull();

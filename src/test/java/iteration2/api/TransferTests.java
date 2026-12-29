@@ -5,6 +5,9 @@ import api.requests.steps.DataBaseSteps;
 import api.dao.AccountDao;
 import api.generators.RandomModelGenerator;
 import api.models.TransferRequest;
+import common.annotations.APIVersion;
+import org.junit.jupiter.api.Test;
+
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -31,7 +34,6 @@ public class TransferTests extends BaseTest {
     public static Stream<Arguments> invalidTransferCases() {
         return Stream.of(
                 Arguments.of("нулевой перевод", BigDecimal.ZERO, TestData.TRANSFER_INITIAL_BALANCE),
-                Arguments.of("ниже минимума", TestData.AMOUNT_BELOW_MINIMUM, TestData.TRANSFER_INITIAL_BALANCE),
                 Arguments.of("выше максимума", TestData.TRANSFER_ABOVE_MAXIMUM, TestData.TRANSFER_INITIAL_BALANCE),
                 Arguments.of("отрицательный перевод", BigDecimal.valueOf(-1), TestData.TRANSFER_INITIAL_BALANCE),
                 Arguments.of("недостаточно средств", TestData.INSUFFICIENT_TRANSFER_AMOUNT, TestData.INSUFFICIENT_TRANSFER_BALANCE)
@@ -97,12 +99,41 @@ public class TransferTests extends BaseTest {
         assertThat(receiverDao.getBalance()).isZero();
     }
 
-    private void sendTransfer(
-            long senderId,
-            long receiverId,
-            BigDecimal amount,
-            io.restassured.specification.ResponseSpecification responseSpec
-    ) {
+    @Test
+    @APIVersion("with_validation_fix")
+    public void userCannotTransferBelowMinimumOnValidationFix() {
+        BigDecimal senderStartBalance = TestData.TRANSFER_INITIAL_BALANCE;
+        long senderId = accountSteps.createFundedAccount(userSpec, senderStartBalance);
+        long receiverId = accountSteps.createAccount(userSpec);
+
+        sendTransfer(senderId, receiverId, TestData.AMOUNT_BELOW_MINIMUM,
+                ResponseSpecs.returnsBadRequest());
+
+        assertThat(accountSteps.getBalance(userSpec, senderId))
+                .isCloseTo(senderStartBalance.doubleValue(), within(0.001));
+        assertThat(accountSteps.getBalance(userSpec, receiverId)).isZero();
+    }
+
+    @Test
+    @APIVersion("with_database_with_fix")
+    public void transferBelowMinimumLeavesBalancesUnchangedOnDatabase() {
+        BigDecimal senderStartBalance = TestData.TRANSFER_INITIAL_BALANCE;
+        long senderId = accountSteps.createFundedAccount(userSpec, senderStartBalance);
+        long receiverId = accountSteps.createAccount(userSpec);
+
+        sendTransfer(senderId, receiverId, TestData.AMOUNT_BELOW_MINIMUM,
+                ResponseSpecs.returnsOk());
+
+        AccountDao senderDao = DataBaseSteps.getAccountById(senderId);
+        AccountDao receiverDao = DataBaseSteps.getAccountById(receiverId);
+
+        assertThat(senderDao).isNotNull();
+        assertThat(receiverDao).isNotNull();
+        assertThat(senderDao.getBalance()).isEqualTo(senderStartBalance.doubleValue());
+        assertThat(receiverDao.getBalance()).isZero();
+    }
+
+    private void sendTransfer(long senderId, long receiverId, BigDecimal amount, io.restassured.specification.ResponseSpecification responseSpec) {
         TransferRequest request = RandomModelGenerator.generate(
                 TransferRequest.class,
                 generated -> {
