@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.util.Arrays;
 
 import static api.testdata.TestData.MAX_DEPOSIT_AMOUNT;
+import static common.utils.RepeatUtils.repeat;
 
 public class AccountSteps {
 
@@ -30,12 +31,17 @@ public class AccountSteps {
     public long createFundedAccount(RequestSpecification userSpec, BigDecimal initialBalance) {
 
         long accountId = createAccount(userSpec);
-        BigDecimal remaining = initialBalance;
 
-        while (remaining.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal depositAmount = remaining.min(MAX_DEPOSIT_AMOUNT);
-            deposit(userSpec, accountId, depositAmount);
-            remaining = remaining.subtract(depositAmount);
+        if (initialBalance.signum() > 0) {
+            BigDecimal[] parts = initialBalance.divideAndRemainder(MAX_DEPOSIT_AMOUNT);
+            int fullDeposits = parts[0].intValueExact();
+            BigDecimal remainder = parts[1];
+
+            repeat(fullDeposits, () -> deposit(userSpec, accountId, MAX_DEPOSIT_AMOUNT));
+
+            if (remainder.signum() > 0) {
+                deposit(userSpec, accountId, remainder);
+            }
         }
 
         return accountId;

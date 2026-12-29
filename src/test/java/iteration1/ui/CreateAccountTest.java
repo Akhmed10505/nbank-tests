@@ -20,8 +20,10 @@ public class CreateAccountTest extends BaseUiTest {
     @Test
     @UserSession
     public void userCanCreateAccountTest() {
-        UserDashboard dashboard = new UserDashboard().open().createNewAccount();
-        String alertText = dashboard.readAlertAndAccept();
+        String alertText = new UserDashboard()
+                .open()
+                .createNewAccount()
+                .readAlertAndAccept();
 
         List<CreateAccountResponse> createdAccounts =
                 SessionStorage.getSteps().getAllAccounts();
