@@ -11,6 +11,8 @@ import ui.pages.BasePage;
 import java.util.ArrayList;
 import java.util.List;
 
+import static common.utils.RepeatUtils.repeat;
+
 public class UserSessionExtension implements BeforeEachCallback {
     @Override
     public void beforeEach(ExtensionContext context) {
@@ -22,9 +24,8 @@ public class UserSessionExtension implements BeforeEachCallback {
         SessionStorage.clear();
 
         List<TestUser> users = new ArrayList<>();
-        for (int i = 0; i < annotation.value(); i++) {
-            users.add(AdminSteps.createUser());
-        }
+        repeat(annotation.value(), () -> users.add(AdminSteps.createUser()));
+
         SessionStorage.addUsers(users);
 
         TestUser user = SessionStorage.getUser(annotation.auth());
