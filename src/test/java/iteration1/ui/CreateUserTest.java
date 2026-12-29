@@ -1,10 +1,13 @@
 package iteration1.ui;
 
+import api.dao.UserDao;
+import api.dao.comparison.DaoAndModelAssertions;
 import api.requests.steps.AdminSteps;
 import api.generators.RandomModelGenerator;
 import api.models.CreateUserRequest;
 import api.models.CreateUserResponse;
 import api.models.comparison.ModelAssertions;
+import api.requests.steps.DataBaseSteps;
 import common.annotations.AdminSession;
 import org.junit.jupiter.api.Test;
 import ui.pages.AdminPanel;
@@ -22,16 +25,19 @@ public class CreateUserTest extends BaseUiTest {
     public void adminCanCreateUserTest() {
         CreateUserRequest newUser = RandomModelGenerator.generate(CreateUserRequest.class);
 
-        assertTrue(new AdminPanel().open().createUser(newUser.getUsername(), newUser.getPassword())
+        new AdminPanel().open()
+                .createUser(newUser.getUsername(), newUser.getPassword())
                 .checkAlertMessageAndAccept(BankAlert.USER_CREATED.getMessage())
-                .getAllUsers().stream()
-                .anyMatch(user -> user.getUsername().equals(newUser.getUsername())));
+                .waitForUser(newUser.getUsername(), newUser.getRole());
 
         CreateUserResponse createdUser = AdminSteps.getAllUsers().stream()
                 .filter(user -> user.getUsername().equals(newUser.getUsername()))
                 .findFirst().orElseThrow();
 
         ModelAssertions.assertThatModels(newUser, createdUser).match();
+
+        UserDao userDao = DataBaseSteps.getUserByUsername(newUser.getUsername());
+        DaoAndModelAssertions.assertThat(createdUser, userDao).match();
     }
 
     @Test
@@ -50,5 +56,6 @@ public class CreateUserTest extends BaseUiTest {
                 .count();
 
         assertThat(usersWithSameUsernameAsNewUser).isZero();
+        assertThat(DataBaseSteps.getUserByUsername(newUser.getUsername())).isNull();
     }
 }

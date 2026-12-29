@@ -1,13 +1,15 @@
 package iteration2.api;
 
 
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.DataBaseSteps;
+import api.dao.AccountDao;
 import api.generators.RandomModelGenerator;
 import io.restassured.specification.ResponseSpecification;
 import api.models.DepositRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
 import api.specs.ResponseSpecs;
 import api.testdata.TestData;
@@ -49,6 +51,10 @@ public class DepositTests extends BaseTest {
         sendDeposit(accountId, amount, ResponseSpecs.returnsOk());
         assertThat(accountSteps.getBalance(userSpec, accountId))
                 .isCloseTo(amount.doubleValue(), within(0.001));
+
+        AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
+        assertThat(accountDao).isNotNull();
+        assertThat(accountDao.getBalance()).isCloseTo(amount.doubleValue(), within(0.001));
     }
 
     @ParameterizedTest(name = "Депозит отклоняется: {0}")
@@ -60,6 +66,10 @@ public class DepositTests extends BaseTest {
 
         assertThat(accountSteps.getBalance(userSpec, accountId))
                 .isCloseTo(TestData.ZERO_BALANCE.doubleValue(), within(0.001));
+
+        AccountDao accountDao = DataBaseSteps.getAccountById(accountId);
+        assertThat(accountDao).isNotNull();
+        assertThat(accountDao.getBalance()).isZero();
     }
 
     private void sendDeposit(long accountId, BigDecimal amount, ResponseSpecification responseSpec) {
@@ -71,7 +81,7 @@ public class DepositTests extends BaseTest {
                 }
         );
 
-        new ApiRequester(userSpec, responseSpec)
-                .post(Endpoint.DEPOSIT, request);
+        new CrudRequester(userSpec, Endpoint.DEPOSIT, responseSpec)
+                .post(request);
     }
 }

@@ -1,11 +1,13 @@
 package iteration2.api;
 
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.DataBaseSteps;
+import api.dao.AccountDao;
 import api.generators.RandomModelGenerator;
 import api.models.TransferRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
 import api.specs.ResponseSpecs;
 import api.testdata.TestData;
@@ -57,6 +59,13 @@ public class TransferTests extends BaseTest {
 
         assertThat(accountSteps.getBalance(userSpec, receiverId))
                 .isCloseTo(amount.doubleValue(), within(0.001));
+
+        AccountDao senderDao = DataBaseSteps.getAccountById(senderId);
+        AccountDao receiverDao = DataBaseSteps.getAccountById(receiverId);
+        assertThat(senderDao).isNotNull();
+        assertThat(receiverDao).isNotNull();
+        assertThat(senderDao.getBalance()).isCloseTo(senderStartBalance.subtract(amount).doubleValue(), within(0.001));
+        assertThat(receiverDao.getBalance()).isCloseTo(amount.doubleValue(), within(0.001));
     }
 
     @ParameterizedTest(name = "Перевод отклоняется: {0}")
@@ -79,6 +88,13 @@ public class TransferTests extends BaseTest {
 
         assertThat(accountSteps.getBalance(userSpec, receiverId))
                 .isCloseTo(TestData.ZERO_BALANCE.doubleValue(), within(0.001));
+
+        AccountDao senderDao = DataBaseSteps.getAccountById(senderId);
+        AccountDao receiverDao = DataBaseSteps.getAccountById(receiverId);
+        assertThat(senderDao).isNotNull();
+        assertThat(receiverDao).isNotNull();
+        assertThat(senderDao.getBalance()).isCloseTo(senderStartBalance.doubleValue(), within(0.001));
+        assertThat(receiverDao.getBalance()).isZero();
     }
 
     private void sendTransfer(
@@ -96,7 +112,7 @@ public class TransferTests extends BaseTest {
                 }
         );
 
-        new ApiRequester(userSpec, responseSpec)
-                .post(Endpoint.TRANSFER, request);
+        new CrudRequester(userSpec, Endpoint.TRANSFER, responseSpec)
+                .post(request);
     }
 }

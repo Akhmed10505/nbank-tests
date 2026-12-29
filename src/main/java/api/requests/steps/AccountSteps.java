@@ -1,11 +1,12 @@
 package api.requests.steps;
 
 import api.generators.RandomModelGenerator;
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.skelethon.requesters.ValidatedCrudRequester;
 import io.restassured.specification.RequestSpecification;
 import api.models.AccountResponse;
 import api.models.CreateAccountResponse;
 import api.models.DepositRequest;
-import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
 import api.specs.ResponseSpecs;
 
@@ -17,12 +18,12 @@ import static api.testdata.TestData.MAX_DEPOSIT_AMOUNT;
 public class AccountSteps {
 
     public long createAccount(RequestSpecification userSpec) {
-        CreateAccountResponse account = (CreateAccountResponse)
-                new ApiRequester(
+        CreateAccountResponse account =
+                new ValidatedCrudRequester<CreateAccountResponse>(
                         userSpec,
+                        Endpoint.CREATE_ACCOUNT,
                         ResponseSpecs.entityWasCreated())
-                        .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
-
+                        .post(null);
         return account.getId();
     }
 
@@ -47,15 +48,18 @@ public class AccountSteps {
                     generated.setId(accountId);
                     generated.setBalance(amount.doubleValue());
                 }
-        );
-        new ApiRequester(userSpec, ResponseSpecs.returnsOk())
-                .post(Endpoint.DEPOSIT, request);
+                );
+        new CrudRequester(userSpec, Endpoint.DEPOSIT, ResponseSpecs.returnsOk())
+                .post(request);
     }
 
     public double getBalance(RequestSpecification userSpec, long accountId) {
 
-        AccountResponse[] accounts = new ApiRequester(userSpec, ResponseSpecs.returnsOk())
-                .get(Endpoint.CUSTOMER_ACCOUNTS)
+        AccountResponse[] accounts = new CrudRequester(
+                userSpec,
+                Endpoint.CUSTOMER_ACCOUNTS,
+                ResponseSpecs.returnsOk())
+                .get()
                 .extract()
                 .as(AccountResponse[].class);
         return Arrays.stream(accounts)

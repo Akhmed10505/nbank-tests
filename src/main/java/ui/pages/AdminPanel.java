@@ -3,13 +3,14 @@ package ui.pages;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
+import org.openqa.selenium.support.ui.Quotes;
 import ui.elements.UserBage;
 
 import java.util.List;
 
-import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selectors.byText;
+import static com.codeborne.selenide.Selectors.byXpath;
 import static com.codeborne.selenide.Selenide.$;
 
 public class AdminPanel extends BasePage<AdminPanel> {
@@ -33,7 +34,9 @@ public class AdminPanel extends BasePage<AdminPanel> {
     }
 
     public AdminPanel waitForUser(String username, String role) {
-        userRows().findBy(exactText(username + "\n" + role)).shouldBe(visible);
+        String rowXPath = ".//li[normalize-space(text()[1]) = %s][./span[normalize-space(.) = %s]]"
+                .formatted(Quotes.escape(username), Quotes.escape(role));
+        $(byText("All Users")).parent().$(byXpath(rowXPath)).shouldBe(visible);
         return this;
     }
 

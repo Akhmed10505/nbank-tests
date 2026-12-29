@@ -1,12 +1,14 @@
 package iteration2.ui;
 
+import api.requests.skelethon.requesters.ValidatedCrudRequester;
+import api.requests.steps.DataBaseSteps;
+import api.dao.AccountDao;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import io.restassured.specification.RequestSpecification;
 import api.models.CreateAccountResponse;
 import iteration1.ui.BaseUiTest;
 import org.junit.jupiter.api.Test;
-import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
 import api.requests.steps.AccountSteps;
 import api.specs.RequestSpecs;
@@ -26,9 +28,9 @@ public class DepositUiTests extends BaseUiTest {
         RequestSpecification userSpec = RequestSpecs.authAsUser(user.username(), user.password());
         AccountSteps accountSteps = new AccountSteps();
 
-        CreateAccountResponse account = (CreateAccountResponse)
-                new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
-                        .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
+        CreateAccountResponse account = new ValidatedCrudRequester<CreateAccountResponse>(
+                userSpec, Endpoint.CREATE_ACCOUNT, ResponseSpecs.entityWasCreated())
+                .post(null);
         double balanceBefore = accountSteps.getBalance(userSpec, account.getId());
 
         new UserDashboard().open().openDeposit()
@@ -39,6 +41,10 @@ public class DepositUiTests extends BaseUiTest {
 
         assertThat(accountSteps.getBalance(userSpec, account.getId()))
                 .isEqualTo(balanceBefore + 100);
+
+        AccountDao accountDao = DataBaseSteps.getAccountById(account.getId());
+        assertThat(accountDao).isNotNull();
+        assertThat(accountDao.getBalance()).isEqualTo(balanceBefore + 100);
     }
 
     @Test
@@ -48,9 +54,9 @@ public class DepositUiTests extends BaseUiTest {
         RequestSpecification userSpec = RequestSpecs.authAsUser(user.username(), user.password());
         AccountSteps accountSteps = new AccountSteps();
 
-        CreateAccountResponse account = (CreateAccountResponse)
-                new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
-                        .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
+        CreateAccountResponse account = new ValidatedCrudRequester<CreateAccountResponse>(
+                userSpec, Endpoint.CREATE_ACCOUNT, ResponseSpecs.entityWasCreated())
+                .post(null);
         double balanceBefore = accountSteps.getBalance(userSpec, account.getId());
 
         new UserDashboard().open().openDeposit()
@@ -59,5 +65,9 @@ public class DepositUiTests extends BaseUiTest {
 
         assertThat(accountSteps.getBalance(userSpec, account.getId()))
                 .isEqualTo(balanceBefore);
+
+        AccountDao accountDao = DataBaseSteps.getAccountById(account.getId());
+        assertThat(accountDao).isNotNull();
+        assertThat(accountDao.getBalance()).isEqualTo(balanceBefore);
     }
 }

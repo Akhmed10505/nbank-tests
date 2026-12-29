@@ -1,12 +1,14 @@
 package iteration2.ui;
 
+import api.requests.skelethon.requesters.ValidatedCrudRequester;
+import api.requests.steps.DataBaseSteps;
+import api.dao.AccountDao;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import io.restassured.specification.RequestSpecification;
 import api.models.CreateAccountResponse;
 import iteration1.ui.BaseUiTest;
 import org.junit.jupiter.api.Test;
-import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
 import api.requests.steps.AccountSteps;
 import api.specs.RequestSpecs;
@@ -30,9 +32,9 @@ public class TransferUiTests extends BaseUiTest {
 
         long senderId = accountSteps.createFundedAccount(
                 userSpec, TestData.TRANSFER_INITIAL_BALANCE);
-        CreateAccountResponse receiver = (CreateAccountResponse)
-                new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
-                        .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
+        CreateAccountResponse receiver = new ValidatedCrudRequester<CreateAccountResponse>(
+                userSpec, Endpoint.CREATE_ACCOUNT, ResponseSpecs.entityWasCreated())
+                .post(null);
 
         CreateAccountResponse sender = getAccountById(senderId);
         double senderBalanceBefore = sender.getBalance();
@@ -49,6 +51,13 @@ public class TransferUiTests extends BaseUiTest {
                 .isEqualTo(senderBalanceBefore - 100);
         assertThat(accountSteps.getBalance(userSpec, receiver.getId()))
                 .isEqualTo(receiverBalanceBefore + 100);
+
+        AccountDao senderDao = DataBaseSteps.getAccountById(senderId);
+        AccountDao receiverDao = DataBaseSteps.getAccountById(receiver.getId());
+        assertThat(senderDao).isNotNull();
+        assertThat(receiverDao).isNotNull();
+        assertThat(senderDao.getBalance()).isEqualTo(senderBalanceBefore - 100);
+        assertThat(receiverDao.getBalance()).isEqualTo(receiverBalanceBefore + 100);
     }
 
     @Test
@@ -60,9 +69,9 @@ public class TransferUiTests extends BaseUiTest {
 
         long senderId = accountSteps.createFundedAccount(
                 userSpec, TestData.TRANSFER_INITIAL_BALANCE);
-        CreateAccountResponse receiver = (CreateAccountResponse)
-                new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
-                        .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
+        CreateAccountResponse receiver = new ValidatedCrudRequester<CreateAccountResponse>(
+                userSpec, Endpoint.CREATE_ACCOUNT, ResponseSpecs.entityWasCreated())
+                .post(null);
 
         CreateAccountResponse sender = getAccountById(senderId);
         double senderBalanceBefore = sender.getBalance();
@@ -77,6 +86,13 @@ public class TransferUiTests extends BaseUiTest {
                 .isEqualTo(senderBalanceBefore);
         assertThat(accountSteps.getBalance(userSpec, receiver.getId()))
                 .isEqualTo(receiverBalanceBefore);
+
+        AccountDao senderDao = DataBaseSteps.getAccountById(senderId);
+        AccountDao receiverDao = DataBaseSteps.getAccountById(receiver.getId());
+        assertThat(senderDao).isNotNull();
+        assertThat(receiverDao).isNotNull();
+        assertThat(senderDao.getBalance()).isEqualTo(senderBalanceBefore);
+        assertThat(receiverDao.getBalance()).isEqualTo(receiverBalanceBefore);
     }
 
     @Test
@@ -87,9 +103,9 @@ public class TransferUiTests extends BaseUiTest {
         AccountSteps accountSteps = new AccountSteps();
 
         long senderId = accountSteps.createFundedAccount(userSpec, BigDecimal.valueOf(500));
-        CreateAccountResponse receiver = (CreateAccountResponse)
-                new ApiRequester(userSpec, ResponseSpecs.entityWasCreated())
-                        .postAndExtract(Endpoint.CREATE_ACCOUNT, null);
+        CreateAccountResponse receiver = new ValidatedCrudRequester<CreateAccountResponse>(
+                userSpec, Endpoint.CREATE_ACCOUNT, ResponseSpecs.entityWasCreated())
+                .post(null);
 
         CreateAccountResponse sender = getAccountById(senderId);
         double senderBalanceBefore = sender.getBalance();
@@ -104,6 +120,13 @@ public class TransferUiTests extends BaseUiTest {
                 .isEqualTo(senderBalanceBefore);
         assertThat(accountSteps.getBalance(userSpec, receiver.getId()))
                 .isEqualTo(receiverBalanceBefore);
+
+        AccountDao senderDao = DataBaseSteps.getAccountById(senderId);
+        AccountDao receiverDao = DataBaseSteps.getAccountById(receiver.getId());
+        assertThat(senderDao).isNotNull();
+        assertThat(receiverDao).isNotNull();
+        assertThat(senderDao.getBalance()).isEqualTo(senderBalanceBefore);
+        assertThat(receiverDao.getBalance()).isEqualTo(receiverBalanceBefore);
     }
 
     private CreateAccountResponse getAccountById(long accountId) {

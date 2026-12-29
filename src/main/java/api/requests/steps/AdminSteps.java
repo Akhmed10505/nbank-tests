@@ -6,8 +6,8 @@ import api.models.CreateUserRequest;
 import api.models.CreateUserResponse;
 import api.models.UserRole;
 import api.models.comparison.ModelAssertions;
-import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.ValidatedCrudRequester;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import api.testdata.TestUser;
@@ -32,21 +32,20 @@ public final class AdminSteps {
                 }
         );
 
-        CreateUserResponse response = (CreateUserResponse) new ApiRequester(
-                RequestSpecs.adminSpec(),
-                ResponseSpecs.entityWasCreated()
-        ).postAndExtract(Endpoint.CREATE_USER, request);
+        CreateUserResponse response = new ValidatedCrudRequester<CreateUserResponse>(
+                        RequestSpecs.adminSpec(), Endpoint.CREATE_USER,
+                        ResponseSpecs.entityWasCreated())
+                        .post(request);
 
         ModelAssertions.assertThatModels(request, response).match();
 
         return new TestUser(response.getId(), username, password);
     }
     public static List<CreateUserResponse> getAllUsers() {
-        CreateUserResponse[] users = new ApiRequester(RequestSpecs.adminSpec(), ResponseSpecs.returnsOk())
-                .get(Endpoint.CREATE_USER)
-                .extract()
-                .as(CreateUserResponse[].class);
-
-        return List.of(users);
+        return new ValidatedCrudRequester<CreateUserResponse>(
+                RequestSpecs.adminSpec(),
+                Endpoint.CREATE_USER,
+                ResponseSpecs.returnsOk())
+                .getAll(CreateUserResponse[].class);
     }
 }

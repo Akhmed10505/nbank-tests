@@ -3,13 +3,13 @@ package api.specs;
 import api.configs.Config;
 import api.configs.FrameworkConstants;
 import api.generators.RandomModelGenerator;
+import api.requests.skelethon.requesters.CrudRequester;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.filter.log.RequestLoggingFilter;
 import io.restassured.filter.log.ResponseLoggingFilter;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import api.models.LoginUserRequest;
-import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
 
 import java.nio.charset.StandardCharsets;
@@ -80,10 +80,8 @@ public final class RequestSpecs {
                 }
         );
 
-        return new ApiRequester(
-                unauthSpec(),
-                ResponseSpecs.returnsOk())
-                .post(Endpoint.LOGIN, request)
+        return new CrudRequester(unauthSpec(), Endpoint.LOGIN, ResponseSpecs.returnsOk())
+                .post(request)
                 .extract()
                 .header(FrameworkConstants.AUTHORIZATION_HEADER);
     }

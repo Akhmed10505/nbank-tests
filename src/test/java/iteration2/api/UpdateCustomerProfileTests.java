@@ -2,6 +2,9 @@ package iteration2.api;
 
 
 
+import api.requests.skelethon.requesters.CrudRequester;
+import api.requests.steps.DataBaseSteps;
+import api.dao.UserDao;
 import api.generators.RandomModelGenerator;
 import api.models.CustomerProfileResponse;
 import api.models.UpdateCustomerProfileRequest;
@@ -9,7 +12,6 @@ import api.models.UpdateCustomerProfileRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
 import api.specs.ResponseSpecs;
 
@@ -42,6 +44,10 @@ public class UpdateCustomerProfileTests extends BaseTest {
         updateName(name, ResponseSpecs.returnsOk());
 
         assertThat(getProfile().getName()).isEqualTo(name);
+
+        UserDao userDao = DataBaseSteps.getUserById(testUser.id());
+        assertThat(userDao).isNotNull();
+        assertThat(userDao.getName()).isEqualTo(name);
     }
 
     @ParameterizedTest(name = "Профиль отклоняет имя: {0}")
@@ -52,6 +58,10 @@ public class UpdateCustomerProfileTests extends BaseTest {
         updateName(name, ResponseSpecs.returnsBadRequest());
 
         assertThat(getProfile().getName()).isEqualTo(nameBefore);
+
+        UserDao userDao = DataBaseSteps.getUserById(testUser.id());
+        assertThat(userDao).isNotNull();
+        assertThat(userDao.getName()).isEqualTo(nameBefore);
     }
 
     private void updateName(String name, io.restassured.specification.ResponseSpecification responseSpec) {
@@ -59,15 +69,13 @@ public class UpdateCustomerProfileTests extends BaseTest {
                 UpdateCustomerProfileRequest.class,
                 generated -> generated.setName(name));
 
-        new ApiRequester(userSpec, responseSpec)
-                .put(Endpoint.CUSTOMER_PROFILE, request);
+        new CrudRequester(userSpec, Endpoint.CUSTOMER_PROFILE, responseSpec)
+                .put(request);
     }
 
     private CustomerProfileResponse getProfile() {
-        return new ApiRequester(
-                userSpec,
-                ResponseSpecs.returnsOk()
-        ).get(Endpoint.CUSTOMER_PROFILE)
+        return new CrudRequester(userSpec, Endpoint.CUSTOMER_PROFILE, ResponseSpecs.returnsOk())
+                .get()
                 .extract()
                 .as(CustomerProfileResponse.class);
     }

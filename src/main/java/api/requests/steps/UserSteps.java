@@ -1,8 +1,8 @@
 package api.requests.steps;
 
 import api.models.CreateAccountResponse;
-import api.requests.skelethon.ApiRequester;
 import api.requests.skelethon.Endpoint;
+import api.requests.skelethon.requesters.ValidatedCrudRequester;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 
@@ -18,12 +18,9 @@ public class UserSteps {
     }
 
     public List<CreateAccountResponse> getAllAccounts() {
-        CreateAccountResponse[] accounts = new ApiRequester(
-                RequestSpecs.authAsUser(username, password), ResponseSpecs.returnsOk())
-                .get(Endpoint.CUSTOMER_ACCOUNTS)
-                .extract()
-                .as(CreateAccountResponse[].class);
-
-        return List.of(accounts);
+        return new ValidatedCrudRequester<CreateAccountResponse>(
+                RequestSpecs.authAsUser(username, password),
+                Endpoint.CUSTOMER_ACCOUNTS, ResponseSpecs.returnsOk())
+                .getAll(CreateAccountResponse[].class);
     }
 }

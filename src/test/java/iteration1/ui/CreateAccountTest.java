@@ -1,6 +1,9 @@
 package iteration1.ui;
 
+import api.dao.AccountDao;
+import api.dao.comparison.DaoAndModelAssertions;
 import api.models.CreateAccountResponse;
+import api.requests.steps.DataBaseSteps;
 import common.annotations.UserSession;
 import common.storage.SessionStorage;
 import org.junit.jupiter.api.Test;
@@ -29,5 +32,8 @@ public class CreateAccountTest extends BaseUiTest {
         assertThat(alertText).contains(
                 BankAlert.ACCOUNT_CREATED.getMessage() + account.getAccountNumber());
         assertThat(account.getBalance()).isZero();
+
+        AccountDao accountDao = DataBaseSteps.getAccountByAccountNumber(account.getAccountNumber());
+        DaoAndModelAssertions.assertThat(account, accountDao).match();
     }
 }
