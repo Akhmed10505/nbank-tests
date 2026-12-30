@@ -40,6 +40,7 @@ public class TransferWithFraudCheckTest extends BaseTest {
 
     @BeforeEach
     public void prepareAccounts() {
+
         senderId = accountSteps.createAccount(userSpec);
         fraudSteps.deposit(userSpec, senderId, INITIAL_BALANCE);
 
