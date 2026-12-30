@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: nbank
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:15433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "nbank"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  backend:
+    image: nobugsme/nbank:with_fraud_check_with_transfer_fix
+    ports:
+      - "127.0.0.1:14111:4111"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/nbank
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      FRAUD_DETECTION_SERVICE_URL: http://host.docker.internal:18080
+      JAVA_TOOL_OPTIONS: "-Dsun.net.client.defaultReadTimeout=2000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
